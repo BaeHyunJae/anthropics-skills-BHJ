@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+# Modified in the fork BaeHyunJae/anthropics-skills-BHJ of anthropics/skills
+# on 2026-12-03: every text read and write names encoding="utf-8" instead of
+# the platform's default encoding; total_tokens is read from timing.json even
+# when grading.json has its own timing; a configuration folder holding
+# grading.json directly (no run-* folders) is read as one run. Original:
+# Apache-2.0, see LICENSE.txt.
 """
 Aggregate individual run results into benchmark summary statistics.
 
@@ -101,15 +107,20 @@ def load_run_results(benchmark_dir: Path) -> dict:
         for config_dir in sorted(eval_dir.iterdir()):
             if not config_dir.is_dir():
                 continue
+            # Runs live in run-* subdirectories, or the config directory itself
+            # holds grading.json as a single run (eval-N/with_skill/grading.json)
+            run_dirs = sorted(config_dir.glob("run-*"))
+            if not run_dirs and (config_dir / "grading.json").exists():
+                run_dirs = [config_dir]
             # Skip non-config directories (inputs, outputs, etc.)
-            if not list(config_dir.glob("run-*")):
+            if not run_dirs:
                 continue
             config = config_dir.name
             if config not in results:
                 results[config] = []
 
-            for run_dir in sorted(config_dir.glob("run-*")):
-                run_number = int(run_dir.name.split("-")[1])
+            for run_dir in run_dirs:
+                run_number = 1 if run_dir == config_dir else int(run_dir.name.split("-")[1])
                 grading_file = run_dir / "grading.json"
 
                 if not grading_file.exists():
@@ -133,15 +144,18 @@ def load_run_results(benchmark_dir: Path) -> dict:
                     "total": grading.get("summary", {}).get("total", 0),
                 }
 
-                # Extract timing — check grading.json first, then sibling timing.json
+                # Extract timing — check grading.json first, then sibling timing.json.
+                # Tokens come only from timing.json, so read it even when
+                # grading.json already has the duration.
                 timing = grading.get("timing", {})
                 result["time_seconds"] = timing.get("total_duration_seconds", 0.0)
                 timing_file = run_dir / "timing.json"
-                if result["time_seconds"] == 0.0 and timing_file.exists():
+                if timing_file.exists():
                     try:
                         with open(timing_file, encoding="utf-8") as tf:
                             timing_data = json.load(tf)
-                        result["time_seconds"] = timing_data.get("total_duration_seconds", 0.0)
+                        if result["time_seconds"] == 0.0:
+                            result["time_seconds"] = timing_data.get("total_duration_seconds", 0.0)
                         result["tokens"] = timing_data.get("total_tokens", 0)
                     except json.JSONDecodeError:
                         pass
