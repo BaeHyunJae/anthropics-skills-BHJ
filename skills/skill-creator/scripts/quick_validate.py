@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Modified in the fork BaeHyunJae/anthropics-skills-BHJ of anthropics/skills
+# on 2026-12-03: every text read and write names encoding="utf-8" instead of
+# the platform's default encoding. Original: Apache-2.0, see LICENSE.txt.
 """
 Quick validation script for skills - minimal version
 """
@@ -19,7 +22,7 @@ def validate_skill(skill_path):
         return False, "SKILL.md not found"
 
     # Read and validate frontmatter
-    content = skill_md.read_text()
+    content = skill_md.read_text(encoding="utf-8")
     if not content.startswith('---'):
         return False, "No YAML frontmatter found"
 

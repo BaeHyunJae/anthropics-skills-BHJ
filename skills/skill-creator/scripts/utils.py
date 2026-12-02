@@ -1,3 +1,6 @@
+# Modified in the fork BaeHyunJae/anthropics-skills-BHJ of anthropics/skills
+# on 2026-12-03: every text read and write names encoding="utf-8" instead of
+# the platform's default encoding. Original: Apache-2.0, see LICENSE.txt.
 """Shared utilities for skill-creator scripts."""
 
 from pathlib import Path
@@ -6,7 +9,7 @@ from pathlib import Path
 
 def parse_skill_md(skill_path: Path) -> tuple[str, str, str]:
     """Parse a SKILL.md file, returning (name, description, full_content)."""
-    content = (skill_path / "SKILL.md").read_text()
+    content = (skill_path / "SKILL.md").read_text(encoding="utf-8")
     lines = content.split("\n")
 
     if lines[0].strip() != "---":

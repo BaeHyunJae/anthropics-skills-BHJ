@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Modified in the fork BaeHyunJae/anthropics-skills-BHJ of anthropics/skills
+# on 2026-12-03: every text read and write names encoding="utf-8" instead of
+# the platform's default encoding. Original: Apache-2.0, see LICENSE.txt.
 """Generate an HTML report from run_loop.py output.
 
 Takes the JSON output from run_loop.py and generates a visual HTML report
@@ -311,12 +314,12 @@ def main():
     if args.input == "-":
         data = json.load(sys.stdin)
     else:
-        data = json.loads(Path(args.input).read_text())
+        data = json.loads(Path(args.input).read_text(encoding="utf-8"))
 
     html_output = generate_html(data, skill_name=args.skill_name)
 
     if args.output:
-        Path(args.output).write_text(html_output)
+        Path(args.output).write_text(html_output, encoding="utf-8")
         print(f"Report written to {args.output}", file=sys.stderr)
     else:
         print(html_output)
