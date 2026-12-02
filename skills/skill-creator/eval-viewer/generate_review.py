@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+# Modified in the fork BaeHyunJae/anthropics-skills-BHJ of anthropics/skills
+# on 2026-12-03: every text read and write names encoding="utf-8" instead of
+# the platform's default encoding; the server class sets allow_reuse_address
+# only off Windows, where SO_REUSEADDR lets a second server bind a port
+# another one listens on. Original: Apache-2.0, see LICENSE.txt.
 """Generate and serve a review page for eval results.
 
 Reads the workspace directory, discovers runs (directories with outputs/),
@@ -305,6 +310,13 @@ def _kill_port(port: int) -> None:
     except FileNotFoundError:
         print("Note: lsof not found, cannot check if port is in use", file=sys.stderr)
 
+
+class ReviewServer(HTTPServer):
+    # On Windows, SO_REUSEADDR lets a second server bind a port another one
+    # already listens on, so a busy port would not raise and fall back
+    allow_reuse_address = sys.platform != "win32"
+
+
 class ReviewHandler(BaseHTTPRequestHandler):
     """Serves the review HTML and handles feedback saves.
 
@@ -440,10 +452,10 @@ def main() -> None:
     _kill_port(port)
     handler = partial(ReviewHandler, workspace, skill_name, feedback_path, previous, benchmark_path)
     try:
-        server = HTTPServer(("127.0.0.1", port), handler)
+        server = ReviewServer(("127.0.0.1", port), handler)
     except OSError:
         # Port still in use after kill attempt — find a free one
-        server = HTTPServer(("127.0.0.1", 0), handler)
+        server = ReviewServer(("127.0.0.1", 0), handler)
         port = server.server_address[1]
 
     url = f"http://localhost:{port}"
